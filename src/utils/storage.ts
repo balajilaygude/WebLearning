@@ -137,11 +137,27 @@ export function loadDayFlowState(): { state: DayFlowState; didReset: boolean } {
     }
 
     const parsed = JSON.parse(raw) as Partial<DayFlowState>;
+    const cleanTodayTasks = Array.isArray(parsed.todayTasks)
+      ? parsed.todayTasks.filter(
+          (t) =>
+            !t.id.startsWith('task_seed_') &&
+            !t.regularTaskId?.startsWith('reg_seed_')
+        )
+      : [];
+    const cleanRegularTasks = Array.isArray(parsed.regularTasks)
+      ? parsed.regularTasks.filter((r) => !r.id.startsWith('reg_seed_'))
+      : [];
+
+    const cleanProfile =
+      parsed.profile?.name && parsed.profile.name !== 'Alex Morgan'
+        ? parsed.profile
+        : DEFAULT_PROFILE;
+
     const normalized: DayFlowState = {
       lastActiveDate: parsed.lastActiveDate || todayKey,
-      todayTasks: Array.isArray(parsed.todayTasks) ? parsed.todayTasks : [],
-      regularTasks: Array.isArray(parsed.regularTasks) ? parsed.regularTasks : [],
-      profile: parsed.profile?.name ? parsed.profile : DEFAULT_PROFILE,
+      todayTasks: cleanTodayTasks,
+      regularTasks: cleanRegularTasks,
+      profile: cleanProfile,
     };
 
     const reconciled = reconcileDailyState(normalized, todayKey);
